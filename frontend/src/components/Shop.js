@@ -8,6 +8,7 @@ const Shop = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [buying, setBuying] = useState(null);
+  const [paymentProcessing, setPaymentProcessing] = useState(false);
   const { user, token } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -28,36 +29,48 @@ const Shop = () => {
     fetchPrograms();
   }, []);
 
-  // Kupi program
-  const handleBuyProgram = async (programId) => {
+  // 💳 Kreiraj PayPal plaćanje
+  const handlePayPalPayment = async (programId) => {
     if (!token) {
       navigate('/login');
       return;
     }
 
     setBuying(programId);
+    setPaymentProcessing(true);
+
     try {
-      const response = await fetch(`http://localhost:5000/api/programs/buy/${programId}`, {
+      // Korak 1: Kreiraj plaćanje na backendu
+      const createResponse = await fetch('http://localhost:5000/api/payments/create-payment', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
-        }
+        },
+        body: JSON.stringify({ programId })
       });
 
-      const data = await response.json();
+      const createData = await createResponse.json();
 
-      if (response.ok) {
-        alert('✅ Program kupljen! Sada ga možeš vidjeti u "Moji Programi"');
-        // Osvježi programe
-        window.location.reload();
+      if (!createResponse.ok) {
+        throw new Error(createData.greška || 'Greška pri kreiranju plaćanja');
+      }
+
+      // Korak 2: Preusmjeri korisnika na PayPal
+      if (createData.redirectUrl) {
+        // Spremi paymentId i programId u localStorage
+        localStorage.setItem('paymentId', createData.paymentId);
+        localStorage.setItem('programId', programId);
+        
+        // Preusmjeri na PayPal
+        window.location.href = createData.redirectUrl;
       } else {
-        alert('❌ ' + data.greška);
+        alert('❌ Greška: Nema PayPal redirect URL-a');
       }
     } catch (err) {
-      alert('Greška pri kupnji programa');
-    } finally {
+      alert('❌ Greška pri kreiranju plaćanja: ' + err.message);
       setBuying(null);
+      setPaymentProcessing(false);
     }
   };
 
@@ -101,10 +114,10 @@ const Shop = () => {
 
             <button
               className="buy-btn"
-              onClick={() => handleBuyProgram(program._id)}
-              disabled={buying === program._id}
+              onClick={() => handlePayPalPayment(program._id)}
+              disabled={buying === program._id || paymentProcessing}
             >
-              {buying === program._id ? '⏳ Kupujem...' : '🛒 Kupi Sada'}
+              {buying === program._id ? '⏳ Učitavanje PayPala...' : '💳 Kupi sa PayPal'}
             </button>
           </div>
         ))}

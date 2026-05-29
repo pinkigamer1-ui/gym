@@ -6,8 +6,10 @@ import Login from './components/Login';
 import Register from './components/Register';
 import Profile from './components/Profile';
 import Verify from './components/Verify';
-import './App.css';
 import Shop from './components/Shop';
+import PaymentSuccess from './components/PaymentSuccess';  // ✅ DODAJ OVO
+import PaymentCancel from './components/PaymentCancel';    // ✅ DODAJ OVO
+import './App.css';
 
 function AppContent() {
   const { token, loading } = useContext(AuthContext);
@@ -25,7 +27,9 @@ function AppContent() {
 
         <Routes>
           <Route path="/verify/:token" element={<Verify />} />
-          {/* Ako je ulogiran - preusmjeri na /profile */}
+          <Route path="/payment-success" element={<PaymentSuccess />} />  {/* ✅ DODAJ OVO */}
+          <Route path="/payment-cancel" element={<PaymentCancel />} />    {/* ✅ DODAJ OVO */}
+          
           {token ? (
             <>
               <Route path="/profile" element={<Profile />} />
